@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+data
+repos
+repository
+graphify-out
+.gitnexus
+npm-debug.log*
+*.log
+__pycache__/
+*.py[cod]
