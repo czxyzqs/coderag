@@ -10,31 +10,57 @@
 - 为仓库建立 GitNexus、Graphify 或 CodeGraph 索引
 - 合并多个 Graphify 图谱
 - 启动和管理 GitNexus、Graphify、CodeGraph 的本地 MCP 服务
-- 记录任务状态和日志；代码与索引通过 Docker 卷持久化
+- 记录任务状态和日志；代码与索引保存在项目本地目录中
 
-## 快速开始（推荐）
+## 快速开始
 
-前提：Docker Engine 与 Docker Compose v2。
+前提：Node.js 22+、Python 3、Git。初始化脚本会在项目中安装 Node 依赖、索引器 CLI，并创建 Python 虚拟环境安装 Graphify。
 
 ```bash
 git clone <your-fork-or-repository-url> coderag-console
 cd coderag-console
 cp .env.example .env
-docker compose up --build
+npm run setup:local
+npm run start:local
 ```
 
-打开 `http://localhost:8790`，在页面中提交仓库 URL、分支和要使用的索引引擎。首次构建会下载 Node、Python 和索引器依赖。
+打开 `http://127.0.0.1:8790`，在页面中提交仓库 URL、分支和要使用的索引引擎。首次初始化会下载 Node、Python 和索引器依赖。
 
-停止服务：
+开发模式（前端热更新）：
 
 ```bash
-docker compose down
+npm run dev:local
 ```
 
-停止并删除所有本地索引数据：
+开发前端地址为 `http://127.0.0.1:5173`，API 为 `http://127.0.0.1:8790`。
+
+删除本地运行数据：
 
 ```bash
-docker compose down --volumes
+rm -rf data repos
+```
+
+## 本机运行时安装
+
+执行 `npm run setup:local` 后，所有运行时依赖均安装在项目目录，无需全局安装索引器：
+
+- `node_modules/`：Node.js 依赖，以及 GitNexus `1.6.6`、CodeGraph `1.5.0`、Supergateway `3.4.3` CLI。
+- `.venv/`：项目专用 Python 虚拟环境，其中安装 Graphify `graphifyy==0.9.37`。
+- `data/`、`repos/`：运行时生成的数据和克隆仓库，已被 Git 忽略。
+
+初始化或更新依赖：
+
+```bash
+npm run setup:local
+```
+
+可用以下命令确认索引器来自当前项目：
+
+```bash
+./node_modules/.bin/gitnexus --version
+./node_modules/.bin/codegraph --version
+./node_modules/.bin/supergateway --version
+.venv/bin/python -c "import graphify; print(graphify.__file__)"
 ```
 
 ## 配置
@@ -44,38 +70,37 @@ docker compose down --volumes
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `CODERAG_HOST` | `127.0.0.1` | 宿主机绑定地址；默认只允许本机访问。 |
-| `CODERAG_PORT` | `8790` | 发布到宿主机的端口。 |
+| `CODERAG_PORT` | `8790` | HTTP 服务端口。 |
 | `CODERAG_CORS_ORIGIN` | 空 | 允许跨域调用 API 的可信 Origin，多个值用逗号分隔。为空时仅允许同源访问。 |
+| `CODERAG_DATA_DIR` | `./data` | 任务状态、MCP 配置和 Graphify 结果目录。 |
+| `CODERAG_REPOS_DIR` | `./repos` | 克隆仓库目录；CodeGraph 索引保存在各仓库的 `.codegraph/`。 |
+| `GRAPHIFY_PYTHON` | `./.venv/bin/python` | 安装 `graphifyy` 的 Python 解释器路径。 |
 
-容器中的数据位置固定为：
+启动脚本会读取项目根目录的 `.env`，并在变量为空时使用默认目录：
 
-- `/data/coderag/data`：任务状态、MCP 配置、Graphify 结果
-- `/data/coderag/repos`：克隆的仓库；CodeGraph 索引保存在各仓库的 `.codegraph/`
-
-Compose 默认使用具名卷 `coderag-data` 和 `coderag-repos`，因此不依赖你的用户名或宿主机目录。可通过 `docker volume ls` 查看和备份它们。
+- `data/`：任务状态、MCP 配置和 Graphify 结果
+- `repos/`：克隆的仓库；CodeGraph 索引保存在各仓库的 `.codegraph/`
 
 ## 私有仓库
 
-请在部署环境中配置仅具有所需只读权限的 Git 凭据。建议使用部署密钥、短期 Token 或凭据管理器；不要将 Token、SSH 私钥、`known_hosts`、私有 URL 或克隆结果提交到本仓库。若在容器中使用 SSH，需要自行以只读方式挂载受限的 SSH 配置，并评估其访问范围。
+请在本机配置仅具有所需只读权限的 Git 凭据。建议使用部署密钥、短期 Token 或凭据管理器；不要将 Token、SSH 私钥、`known_hosts`、私有 URL 或克隆结果提交到本仓库。
 
 ## 本地开发
 
-要求 Node.js 22、GitNexus、CodeGraph、Supergateway；Graphify 还要求 Python 解释器中安装 `graphifyy`。Docker 镜像已包含这些运行时依赖。
-
 ```bash
-npm ci
-npm run dev
+npm run setup:local
+npm run dev:local
 ```
 
-前端为 `http://localhost:5173`，API 为 `http://localhost:8790`。开发代理使用同源 `/api` 路径，不需要设置 CORS。
+开发代理使用同源 `/api` 路径，不需要设置 CORS。
 
 验证：
 
 ```bash
 npm run typecheck
 npm run build
-docker compose up --build
-curl http://localhost:8790/api/health
+npm run start:local
+curl http://127.0.0.1:8790/api/health
 ```
 
 ## API
@@ -97,9 +122,7 @@ curl http://localhost:8790/api/health
 
 ## 迁移与备份
 
-迁移 Docker 数据前，先停止容器，然后分别导出 `coderag-data` 与 `coderag-repos` 卷。恢复时应将两者恢复到同名卷中，再启动服务。状态文件保存了仓库容器内路径；不要手工将旧版 `/data/coderag/repository/...` 状态文件与新版 `/data/coderag/repos/...` 卷混用。
-
-仅迁移应用本身时，克隆源码、复制 `.env`（不含敏感值）并在新机器执行 `docker compose up --build` 即可；无需迁移 `node_modules`、`dist`、日志或任何索引目录。
+停止服务后备份 `data/` 和 `repos/` 即可。恢复时将二者复制回项目根目录，再运行 `npm run start:local`。不要提交其中的私有仓库、凭据或索引数据。
 
 ## 贡献与安全
 

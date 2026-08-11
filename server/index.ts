@@ -25,6 +25,7 @@ const dataDir = process.env.CODERAG_DATA_DIR ?? path.join(rootDir, "data");
 const reposDir = process.env.CODERAG_REPOS_DIR ?? path.join(rootDir, "repos");
 const graphifyDir = process.env.CODERAG_GRAPHIFY_DIR ?? path.join(dataDir, "graphify");
 const port = Number(process.env.PORT ?? 8790);
+const host = process.env.CODERAG_HOST ?? "127.0.0.1";
 const corsOrigins = process.env.CODERAG_CORS_ORIGIN?.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -214,7 +215,7 @@ app.setNotFoundHandler((request, reply) => {
   return reply.sendFile("index.html");
 });
 
-app.listen({ port, host: "0.0.0.0" }).catch((error) => {
+app.listen({ port, host }).catch((error) => {
   app.log.error(error);
   process.exit(1);
 });
