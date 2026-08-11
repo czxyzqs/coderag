@@ -124,6 +124,10 @@ export class McpService {
       this.state = { servers: [] };
     }
     for (const server of this.state.servers) {
+      if (server.tool === "gitnexus" && server.transport === "http") {
+        server.command = "supergateway";
+        server.args = this.gitnexusHttpGatewayArgs(server.port!);
+      }
       if (server.tool === "graphify" && server.index && server.args) {
         const indexDir = path.join(this.graphifyDir, server.index);
         const graphPath = path.join(indexDir, "graph.json");
@@ -451,16 +455,13 @@ export class McpService {
     input: { port?: number; host?: string; authToken?: string }
   ): Promise<SpawnSpec> {
     if (tool === "gitnexus") {
-      const args = ["mcp"];
-      const env: Record<string, string> = {};
       if (transport === "http") {
-        args.push("--http", "--port", String(Number(input.port)), "--host", input.host?.trim() || "127.0.0.1");
-        if (input.authToken?.trim()) {
-          args.push("--auth-token", input.authToken.trim());
-          env.GITNEXUS_MCP_AUTH_TOKEN = input.authToken.trim();
-        }
+        return {
+          command: "supergateway",
+          args: this.gitnexusHttpGatewayArgs(Number(input.port))
+        };
       }
-      return { command: "gitnexus", args, env: Object.keys(env).length ? env : undefined };
+      return { command: "gitnexus", args: ["mcp"] };
     }
     if (tool === "codegraph") {
       if (transport === "stdio") {
@@ -497,6 +498,20 @@ export class McpService {
       }
     }
     return { command: python, args };
+  }
+
+  private gitnexusHttpGatewayArgs(port: number): string[] {
+    return [
+      "--stdio",
+      "gitnexus mcp",
+      "--outputTransport",
+      "streamableHttp",
+      "--port",
+      String(port),
+      "--streamableHttpPath",
+      "/mcp",
+      "--stateful"
+    ];
   }
 
   private spawnManaged(spec: SpawnSpec): Promise<{ child: ChildProcess; pid: number }> {

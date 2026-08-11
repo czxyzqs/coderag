@@ -81,6 +81,27 @@ npm run setup:local
 - `data/`：任务状态、MCP 配置和 Graphify 结果
 - `repos/`：克隆的仓库；CodeGraph 索引保存在各仓库的 `.codegraph/`
 
+## MCP HTTP 连接
+
+在控制台的“`MCP 配置`”页面为已建立 GitNexus 索引的仓库创建 HTTP 服务后，控制台会通过 Supergateway 将 GitNexus 的 `stdio` MCP 服务转换为 Streamable HTTP 服务。GitNexus 的 `mcp` 子命令本身只支持 `stdio`，因此不能直接向它传递 HTTP 端口或主机参数。
+
+例如，在 `127.0.0.1:7777` 启动名为 `qj-master` 的服务后，客户端可使用以下配置：
+
+```json
+{
+  "mcpServers": {
+    "qj-master": {
+      "type": "http",
+      "url": "http://127.0.0.1:7777/mcp"
+    }
+  }
+}
+```
+
+`/mcp` 是 Streamable HTTP MCP 端点，需要客户端通过 JSON-RPC `POST` 请求完成 `initialize` 握手；直接以浏览器或 `curl` 发起 `GET /mcp` 返回 `400` 是正常行为，不代表服务不可用。
+
+> 安全提示：当前 Supergateway 版本不提供监听主机参数，HTTP 网关可能监听所有网络接口，即使客户端配置中使用了 `127.0.0.1`。不要将 MCP 端口直接暴露到不可信网络；如需在受限网络中运行，请通过系统防火墙或网络策略限制该端口的入站访问，或改用 `stdio` 连接。
+
 ## 私有仓库
 
 请在本机配置仅具有所需只读权限的 Git 凭据。建议使用部署密钥、短期 Token 或凭据管理器；不要将 Token、SSH 私钥、`known_hosts`、私有 URL 或克隆结果提交到本仓库。
