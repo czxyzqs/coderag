@@ -46,7 +46,7 @@ rm -rf data repos
 
 - `node_modules/`：Node.js 依赖，以及 GitNexus `1.6.6`、CodeGraph `1.5.0`、Supergateway `3.4.3` CLI。
 - `.venv/`：项目专用 Python 虚拟环境，其中安装包含 HTTP MCP 依赖的 Graphify `graphifyy[mcp]==0.9.37`。
-- `data/`、`repos/`：运行时生成的数据和克隆仓库，已被 Git 忽略。
+- `data/`、`repos/`：运行时生成的数据和克隆仓库，已被 Git 忽略；GitNexus 全局注册表默认保存在 `data/gitnexus/registry.json`。
 
 初始化或更新依赖：
 
@@ -74,11 +74,12 @@ npm run setup:local
 | `CODERAG_CORS_ORIGIN` | 空 | 允许跨域调用 API 的可信 Origin，多个值用逗号分隔。为空时仅允许同源访问。 |
 | `CODERAG_DATA_DIR` | `./data` | 任务状态、MCP 配置和 Graphify 结果目录。 |
 | `CODERAG_REPOS_DIR` | `./repos` | 克隆仓库目录；CodeGraph 索引保存在各仓库的 `.codegraph/`。 |
+| `GITNEXUS_HOME` | `$CODERAG_DATA_DIR/gitnexus` | GitNexus 全局数据目录，包含 `registry.json`；可覆盖默认项目内目录。 |
 | `GRAPHIFY_PYTHON` | `./.venv/bin/python` | 安装 `graphifyy` 的 Python 解释器路径。 |
 
 启动脚本会读取项目根目录的 `.env`，并在变量为空时使用默认目录：
 
-- `data/`：任务状态、MCP 配置和 Graphify 结果
+- `data/`：任务状态、MCP 配置、Graphify 结果，以及 `gitnexus/registry.json` 等 GitNexus 全局数据
 - `repos/`：克隆的仓库；CodeGraph 索引保存在各仓库的 `.codegraph/`
 
 ## MCP HTTP 连接

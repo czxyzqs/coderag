@@ -20,6 +20,7 @@ export PORT="${PORT:-${CODERAG_PORT:-8790}}"
 export CODERAG_HOST="${CODERAG_HOST:-127.0.0.1}"
 export CODERAG_DATA_DIR="${CODERAG_DATA_DIR:-$project_root/data}"
 export CODERAG_REPOS_DIR="${CODERAG_REPOS_DIR:-$project_root/repos}"
+export GITNEXUS_HOME="${GITNEXUS_HOME:-$CODERAG_DATA_DIR/gitnexus}"
 export GRAPHIFY_PYTHON="${GRAPHIFY_PYTHON:-$project_root/.venv/bin/python}"
 
 npm run build
