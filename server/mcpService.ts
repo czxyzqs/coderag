@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import path from "node:path";
 import { nanoid } from "nanoid";
@@ -133,6 +133,7 @@ export class McpService {
   }
 
   async load() {
+    await mkdir(path.dirname(this.filePath), { recursive: true });
     try {
       const raw = await readFile(this.filePath, "utf8");
       this.state = JSON.parse(raw) as McpState;
@@ -617,6 +618,7 @@ export class McpService {
   }
 
   private async persist() {
+    await mkdir(path.dirname(this.filePath), { recursive: true });
     await writeFile(this.filePath, JSON.stringify(this.state, null, 2), "utf8");
   }
 }
