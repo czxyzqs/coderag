@@ -48,6 +48,8 @@ rm -rf data repos
 - `.venv/`：项目专用 Python 虚拟环境，其中安装包含 HTTP MCP 依赖的 Graphify `graphifyy[mcp]==0.9.37`。
 - `data/`、`repos/`：运行时生成的数据和克隆仓库，已被 Git 忽略；GitNexus 全局注册表默认保存在 `data/gitnexus/registry.json`。
 
+Graphify 索引默认使用单进程 AST 提取，以兼容限制 POSIX 信号量的本地或受限运行环境；大型仓库的 Graphify 索引速度可能因此较慢。
+
 初始化或更新依赖：
 
 ```bash

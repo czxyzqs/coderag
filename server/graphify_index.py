@@ -59,7 +59,7 @@ def main() -> int:
         return 1
 
     print(f"Extracting AST from {len(code_files)} code files")
-    extraction = extract(code_files)
+    extraction = extract(code_files, parallel=False)
     nodes = extraction.get("nodes", [])
     edges = extraction.get("edges", [])
     print(f"AST: {len(nodes)} nodes, {len(edges)} edges")
