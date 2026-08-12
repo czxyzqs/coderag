@@ -14,7 +14,7 @@
 
 ## 快速开始
 
-前提：Node.js 22+、Python 3、Git。初始化脚本会在项目中安装 Node 依赖、索引器 CLI，并创建 Python 虚拟环境安装 Graphify。
+前提：Node.js 22+、Python 3.10+、Git。初始化脚本会在项目中安装 Node 依赖、索引器 CLI，并创建 Python 虚拟环境安装 Graphify。
 
 ```bash
 git clone <your-fork-or-repository-url> coderag-console

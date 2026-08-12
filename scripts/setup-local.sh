@@ -22,6 +22,12 @@ if [ "$node_major" -lt 22 ]; then
   exit 1
 fi
 
+python_version="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
+if ! python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 10))'; then
+  echo "Python 3.10 or newer is required (found $python_version)." >&2
+  exit 1
+fi
+
 npm ci
 
 if [ ! -x .venv/bin/python ]; then
