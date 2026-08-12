@@ -45,7 +45,7 @@ rm -rf data repos
 执行 `npm run setup:local` 后，所有运行时依赖均安装在项目目录，无需全局安装索引器：
 
 - `node_modules/`：Node.js 依赖，以及 GitNexus `1.6.6`、CodeGraph `1.5.0`、Supergateway `3.4.3` CLI。
-- `.venv/`：项目专用 Python 虚拟环境，其中安装 Graphify `graphifyy==0.9.37`。
+- `.venv/`：项目专用 Python 虚拟环境，其中安装包含 HTTP MCP 依赖的 Graphify `graphifyy[mcp]==0.9.37`。
 - `data/`、`repos/`：运行时生成的数据和克隆仓库，已被 Git 忽略。
 
 初始化或更新依赖：
@@ -99,6 +99,8 @@ npm run setup:local
 ```
 
 `/mcp` 是 Streamable HTTP MCP 端点，需要客户端通过 JSON-RPC `POST` 请求完成 `initialize` 握手；直接以浏览器或 `curl` 发起 `GET /mcp` 返回 `400` 是正常行为，不代表服务不可用。
+
+Graphify 的 HTTP MCP 由 `graphify.serve` 原生提供，依赖 `graphifyy[mcp]` extra 中的 `mcp`、`starlette` 和 `uvicorn`。`npm run setup:local` 会安装这些依赖；如果在更新前已创建虚拟环境，请重新运行该命令后再启动 Graphify MCP 服务。
 
 > 安全提示：当前 Supergateway 版本不提供监听主机参数，HTTP 网关可能监听所有网络接口，即使客户端配置中使用了 `127.0.0.1`。不要将 MCP 端口直接暴露到不可信网络；如需在受限网络中运行，请通过系统防火墙或网络策略限制该端口的入站访问，或改用 `stdio` 连接。
 

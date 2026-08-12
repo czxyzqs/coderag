@@ -29,6 +29,6 @@ if [ ! -x .venv/bin/python ]; then
 fi
 
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install 'graphifyy==0.9.37'
+.venv/bin/python -m pip install 'graphifyy[mcp]==0.9.37'
 
 echo "Local runtime is ready. Start it with: npm run start:local"
