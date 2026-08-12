@@ -10,6 +10,7 @@ Usage: graphify_index.py <repo_path> <output_dir>
 Exit codes: 0 = ok, 1 = no indexable code, 2 = usage error
 """
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,8 +59,20 @@ def main() -> int:
         print("No code files found; nothing to index", file=sys.stderr)
         return 1
 
-    print(f"Extracting AST from {len(code_files)} code files")
-    extraction = extract(code_files, parallel=False)
+    raw_max_workers = os.environ.get("GRAPHIFY_MAX_WORKERS", "1")
+    try:
+        max_workers = int(raw_max_workers)
+        if max_workers < 1:
+            raise ValueError
+    except ValueError:
+        max_workers = 1
+        print(
+            f"Invalid GRAPHIFY_MAX_WORKERS={raw_max_workers!r}; using 1",
+            file=sys.stderr,
+        )
+
+    print(f"Extracting AST from {len(code_files)} code files ({max_workers} worker(s))")
+    extraction = extract(code_files, max_workers=max_workers)
     nodes = extraction.get("nodes", [])
     edges = extraction.get("edges", [])
     print(f"AST: {len(nodes)} nodes, {len(edges)} edges")

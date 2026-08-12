@@ -48,7 +48,7 @@ rm -rf data repos
 - `.venv/`：项目专用 Python 虚拟环境，其中安装包含 HTTP MCP 依赖的 Graphify `graphifyy[mcp]==0.9.37`。
 - `data/`、`repos/`：运行时生成的数据和克隆仓库，已被 Git 忽略；GitNexus 全局注册表默认保存在 `data/gitnexus/registry.json`。
 
-Graphify 索引默认使用单进程 AST 提取，以兼容限制 POSIX 信号量的本地或受限运行环境；大型仓库的 Graphify 索引速度可能因此较慢。
+Graphify 索引默认使用单进程 AST 提取，以兼容限制 POSIX 信号量的本地或受限运行环境；大型仓库的 Graphify 索引速度可能因此较慢。可设置 `GRAPHIFY_MAX_WORKERS` 为大于 `1` 的值以在允许多进程的环境恢复并行。
 
 初始化或更新依赖：
 
@@ -77,6 +77,7 @@ npm run setup:local
 | `CODERAG_DATA_DIR` | `./data` | 任务状态、MCP 配置和 Graphify 结果目录。 |
 | `CODERAG_REPOS_DIR` | `./repos` | 克隆仓库目录；CodeGraph 索引保存在各仓库的 `.codegraph/`。 |
 | `GITNEXUS_HOME` | `$CODERAG_DATA_DIR/gitnexus` | GitNexus 全局数据目录，包含 `registry.json`；可覆盖默认项目内目录。 |
+| `GRAPHIFY_MAX_WORKERS` | `1` | Graphify AST 提取并发进程数；受限环境保持默认值，允许多进程时可设为如 `4`。 |
 | `GRAPHIFY_PYTHON` | `./.venv/bin/python` | 安装 `graphifyy` 的 Python 解释器路径。 |
 
 启动脚本会读取项目根目录的 `.env`，并在变量为空时使用默认目录：
@@ -88,7 +89,9 @@ npm run setup:local
 
 在控制台的“`MCP 配置`”页面为已建立 GitNexus 索引的仓库创建 HTTP 服务后，控制台会通过 Supergateway 将 GitNexus 的 `stdio` MCP 服务转换为 Streamable HTTP 服务。GitNexus 的 `mcp` 子命令本身只支持 `stdio`，因此不能直接向它传递 HTTP 端口或主机参数。
 
-例如，在 `127.0.0.1:7777` 启动名为 `qj-master` 的服务后，客户端可使用以下配置：
+Supergateway `3.4.3` 不提供监听地址或入站鉴权配置：GitNexus HTTP MCP 实际会监听 `0.0.0.0`，而页面中的“客户端访问地址”只决定生成的连接 URL。可填写 `127.0.0.1`、部署机器的 IP 或域名；不要填写 `0.0.0.0`，它不能作为客户端目标地址。
+
+例如，在本机 `127.0.0.1:7777` 启动名为 `qj-master` 的服务后，客户端可使用以下配置：
 
 ```json
 {
@@ -101,11 +104,24 @@ npm run setup:local
 }
 ```
 
+局域网客户端将 URL 中的回环地址替换为部署机器 IP，例如：
+
+```json
+{
+  "mcpServers": {
+    "qj-master": {
+      "type": "http",
+      "url": "http://192.168.1.100:7777/mcp"
+    }
+  }
+}
+```
+
 `/mcp` 是 Streamable HTTP MCP 端点，需要客户端通过 JSON-RPC `POST` 请求完成 `initialize` 握手；直接以浏览器或 `curl` 发起 `GET /mcp` 返回 `400` 是正常行为，不代表服务不可用。
 
 Graphify 的 HTTP MCP 由 `graphify.serve` 原生提供，依赖 `graphifyy[mcp]` extra 中的 `mcp`、`starlette` 和 `uvicorn`。`npm run setup:local` 会安装这些依赖；如果在更新前已创建虚拟环境，请重新运行该命令后再启动 Graphify MCP 服务。
 
-> 安全提示：当前 Supergateway 版本不提供监听主机参数，HTTP 网关可能监听所有网络接口，即使客户端配置中使用了 `127.0.0.1`。不要将 MCP 端口直接暴露到不可信网络；如需在受限网络中运行，请通过系统防火墙或网络策略限制该端口的入站访问，或改用 `stdio` 连接。
+> 安全提示：GitNexus 的 Supergateway HTTP 网关没有入站鉴权，端口会暴露在所有网络接口。请勿直接暴露到不可信网络；仅在可信内网使用，并通过系统防火墙、网络策略、VPN 或认证反向代理限制访问。若不需要跨机器连接，请改用 `stdio`。
 
 ## 私有仓库
 

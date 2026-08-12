@@ -788,3 +788,18 @@ label .enginePicker {
     grid-template-columns: 1fr;
   }
 }
+.warning {
+  padding: 12px 14px;
+  border: 1px solid #f0c36b;
+  border-radius: 8px;
+  background: #fff8df;
+  color: #72510d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.readonlyInput {
+  background: #f4f6f8;
+  color: #687281;
+  cursor: not-allowed;
+}

@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { connect } from "node:net";
+import { connect, createServer } from "node:net";
 import path from "node:path";
 import { nanoid } from "nanoid";
 import { runCommand } from "./executor.js";
@@ -102,6 +102,22 @@ async function waitForPort(host: string, port: number, timeoutMs = 30000): Promi
   throw lastError ?? new Error(`服务未能在 ${timeoutMs}ms 内监听 ${host}:${port}`);
 }
 
+function assertPortAvailable(host: string, port: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "EADDRINUSE") {
+        reject(new Error(`端口已被占用：${host}:${port}`));
+        return;
+      }
+      reject(error);
+    });
+    probe.listen({ host, port }, () => {
+      probe.close((error) => (error ? reject(error) : resolve()));
+    });
+  });
+}
+
 export class McpService {
   private state: McpState = { servers: [] };
   private readonly filePath: string;
@@ -127,6 +143,7 @@ export class McpService {
       if (server.tool === "gitnexus" && server.transport === "http") {
         server.command = "supergateway";
         server.args = this.gitnexusHttpGatewayArgs(server.port!);
+        server.authToken = undefined;
       }
       if (server.tool === "graphify" && server.index && server.args) {
         const indexDir = path.join(this.graphifyDir, server.index);
@@ -283,9 +300,12 @@ export class McpService {
       if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new Error("请提供有效的 HTTP 端口 (1-65535)");
       }
+      if (tool === "gitnexus" && input.authToken?.trim()) {
+        throw new Error("GitNexus HTTP 网关不支持入站鉴权令牌，请留空并通过网络策略限制访问");
+      }
       const host = input.host?.trim() || "127.0.0.1";
       const nonLoopback = host === "0.0.0.0" || host === "::" || host.startsWith("0.0.0.0:") || host.startsWith("::");
-      if (nonLoopback && !input.authToken?.trim()) {
+      if (tool === "graphify" && nonLoopback && !input.authToken?.trim()) {
         throw new Error("绑定非本机地址 (0.0.0.0) 时必须设置鉴权令牌");
       }
     }
@@ -299,7 +319,7 @@ export class McpService {
       transport,
       port: transport === "http" ? Number(input.port) : undefined,
       host: transport === "http" ? input.host?.trim() || "127.0.0.1" : undefined,
-      authToken: transport === "http" && input.authToken?.trim() ? input.authToken.trim() : undefined,
+      authToken: tool !== "gitnexus" && transport === "http" && input.authToken?.trim() ? input.authToken.trim() : undefined,
       command: spec.command,
       args: spec.args
     };
@@ -309,7 +329,13 @@ export class McpService {
       await this.persist();
       return { ...server, running: false, connect: this.connectInfo(server) };
     }
-    await this.boot(server);
+    try {
+      await this.boot(server);
+    } catch (error) {
+      this.state.servers = this.state.servers.filter((item) => item.id !== server.id);
+      await this.persist();
+      throw error;
+    }
     return { ...server, running: true, connect: this.connectInfo(server) };
   }
 
@@ -326,6 +352,12 @@ export class McpService {
   }
 
   private async boot(server: McpServerInstance) {
+    const healthHost = server.tool === "gitnexus" ? "127.0.0.1" : server.host!;
+    const listenHost = server.tool === "graphify" ? server.host! : "0.0.0.0";
+    if (server.transport === "http") {
+      await assertPortAvailable(listenHost, server.port!);
+    }
+
     const spec: SpawnSpec = { command: server.command!, args: server.args ?? [] };
     const startedAt = new Date().toISOString();
     const { child, pid } = await this.spawnManaged(spec);
@@ -344,7 +376,10 @@ export class McpService {
 
     if (server.transport === "http") {
       try {
-        await waitForPort(server.host!, server.port!);
+        await waitForPort(healthHost, server.port!);
+        if (!isAlive(pid)) {
+          throw new Error(`MCP 服务启动后立即退出：${server.name}`);
+        }
       } catch (error) {
         await this.stop(server.id).catch(() => undefined);
         throw error;
